@@ -1,19 +1,23 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { dogrula } from "@/lib/oturum";
 
-// /api altındaki yazma isteklerinde (POST, PATCH, DELETE) API anahtarı ister
-export function proxy(request: NextRequest) {
-  const yazmaIstegi = request.method !== "GET";
-  const anahtar = request.headers.get("x-api-anahtari");
+// İyimser kontrol: yalnızca çereze bakar, veritabanına gitmez.
+// Asıl kontrol sayfada, Server Action'da ve Route Handler'da tekrar yapılır.
+export async function proxy(request: NextRequest) {
+  const oturum = await dogrula(request.cookies.get("oturum")?.value);
 
-  if (yazmaIstegi && anahtar !== process.env.API_ANAHTARI) {
-    return NextResponse.json(
-      { hata: { mesaj: "Geçerli bir API anahtarı gerekli" } },
-      { status: 401 }
-    );
+  if (!oturum) {
+    return NextResponse.redirect(new URL("/giris", request.nextUrl));
+  }
+  if (
+    request.nextUrl.pathname.startsWith("/gorevler/yeni") &&
+    oturum.rol !== "yonetici"
+  ) {
+    return NextResponse.redirect(new URL("/gorevler", request.nextUrl));
   }
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: "/api/:path*",
+  matcher: ["/profil", "/gorevler/yeni"],
 };

@@ -9,9 +9,21 @@ export interface Gorev {
   aktif: boolean;
 }
 
+export interface TamamlamaKaydi {
+  kullaniciId: number;
+  gorevId: number;
+  baslik: string;
+  xp: number;
+  tamamlanmaTarihi: string;
+}
+
 // Şimdilik bellekte. Route Handler'lar ve sayfalar ayrı paketlere derlendiği için
 // veriyi globalThis üzerinde tutuyoruz; böylece hepsi aynı diziyi görür.
-const depo = globalThis as unknown as { gorevler?: Gorev[]; sonId?: number };
+const depo = globalThis as unknown as {
+  gorevler?: Gorev[];
+  sonId?: number;
+  tamamlamalar?: TamamlamaKaydi[];
+};
 depo.gorevler ??= [
   {
     id: 1,
@@ -31,7 +43,10 @@ depo.gorevler ??= [
   },
 ];
 depo.sonId ??= 2;
+depo.tamamlamalar ??= [];
+
 const gorevler = depo.gorevler;
+const tamamlamalar = depo.tamamlamalar;
 
 export async function gorevleriListele(
   filtre: { zorluk?: Gorev["zorluk"]; aktif?: boolean } = {}
@@ -69,4 +84,31 @@ export async function gorevSil(id: number) {
   if (sira === -1) return false;
   gorevler.splice(sira, 1);
   return true;
+}
+
+// Hafta 12 Ödev: Her kullanıcının tamamladığı görevleri ayrı tutar.
+// Aynı kullanıcı aynı görevi ikinci kez tamamlarsa null döner (409).
+export async function gorevTamamla(kullaniciId: number, gorev: Gorev) {
+  const zatenTamamlandi = tamamlamalar.some(
+    (t) => t.kullaniciId === kullaniciId && t.gorevId === gorev.id
+  );
+  if (zatenTamamlandi) return null;
+
+  const kayit: TamamlamaKaydi = {
+    kullaniciId,
+    gorevId: gorev.id,
+    baslik: gorev.baslik,
+    xp: gorev.xp,
+    tamamlanmaTarihi: new Date().toISOString(),
+  };
+  tamamlamalar.push(kayit);
+  return kayit;
+}
+
+export async function kullaniciTamamlamalariniGetir(kullaniciId: number) {
+  const kullaniciKayitlari = tamamlamalar.filter(
+    (t) => t.kullaniciId === kullaniciId
+  );
+  const toplamXp = kullaniciKayitlari.reduce((toplam, t) => toplam + t.xp, 0);
+  return { gorevler: kullaniciKayitlari, toplamXp };
 }

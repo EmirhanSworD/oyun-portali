@@ -37,7 +37,33 @@ export const ListeSorgusu = z.object({
     .optional(),
 });
 
-// Görev tamamlama (Hafta 11 teslim): POST /api/gorevler/[id]/tamamla
-export const GorevTamamlaSemasi = z.object({
-  oyuncu: z.string().trim().min(1, "Oyuncu adı boş olamaz"),
+// Hesap şemaları
+const Eposta = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email("Geçerli bir e-posta girin"));
+
+export const KayitSemasi = z.object({
+  ad: z
+    .string()
+    .trim()
+    .min(2, "Ad en az 2 karakter olmalı")
+    .max(30, "Ad en fazla 30 karakter olabilir"),
+  eposta: Eposta,
+  parola: z
+    .string()
+    .min(8, "Parola en az 8 karakter olmalı")
+    .regex(/[a-zA-Z]/, "Parola en az bir harf içermeli")
+    .regex(/[0-9]/, "Parola en az bir rakam içermeli"),
+});
+
+export const GirisSemasi = z.object({
+  eposta: Eposta,
+  parola: z.string().min(1, "Parola gerekli"),
+});
+
+// Bonus ödev: Yönetici için kullanıcı rolü güncelleme şeması
+export const RolGuncelleSemasi = z.object({
+  rol: z.enum(["oyuncu", "yonetici"], "Rol oyuncu veya yonetici olmalı"),
 });
